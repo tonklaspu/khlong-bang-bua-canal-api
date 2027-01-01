@@ -1,0 +1,1612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Khlong Bang Bua (คลองบางบัว) — Canal Telemetry Test Console</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1324'/%3E%3Cpath d='M4 19c3-3 6-3 9 0s6 3 9 0 4-2 6-1v8H4z' fill='%2338bdf8'/%3E%3Cpath d='M4 14c3-2.5 6-2.5 9 0s6 2.5 9 0 4-1.5 6-.5' fill='none' stroke='%237dd3fc' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg-page: #070d19;
+      --bg-panel: #0f172a;
+      --bg-card: #131f38;
+      --bg-elevated: #1a2947;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.3);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-cyan: #38bdf8;
+      --accent-blue: #2563eb;
+      --accent-emerald: #34d399;
+      --accent-amber: #f59e0b;
+      --accent-orange: #fb923c;
+      --accent-rose: #fb7185;
+      --accent-violet: #a78bfa;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 6px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: radial-gradient(circle at 15% 0%, #0f2042 0%, var(--bg-page) 52%);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.45;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .shell {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Header */
+    .topbar {
+      background: linear-gradient(180deg, rgba(19, 31, 56, 0.96), rgba(15, 23, 42, 0.96));
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      color: var(--text-secondary);
+      font-size: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: rgba(52, 211, 153, 0.14);
+      color: var(--accent-emerald);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+    }
+
+    .live-pill.error {
+      background: rgba(251, 113, 133, 0.15);
+      color: var(--accent-rose);
+      border-color: rgba(251, 113, 133, 0.4);
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 8px currentColor;
+    }
+
+    /* Scenario Controls */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .scenario-btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      padding: 7px 11px;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .scenario-btn:hover {
+      border-color: var(--accent-cyan);
+      background: #22355c;
+    }
+
+    .scenario-btn:active {
+      transform: translateY(1px);
+    }
+
+    .scenario-btn.active {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: var(--accent-cyan);
+      color: #e0f2fe;
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35);
+    }
+
+    .scenario-btn[data-scenario="UPSTREAM_STORM"].active {
+      background: rgba(245, 158, 11, 0.22);
+      border-color: var(--accent-amber);
+      color: #fef3c7;
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.35);
+    }
+
+    .scenario-btn[data-scenario="LAT_PHRAO_BACKWATER"].active {
+      background: rgba(251, 113, 133, 0.22);
+      border-color: var(--accent-rose);
+      color: #ffe4e6;
+      box-shadow: 0 0 0 1px rgba(251, 113, 133, 0.35);
+    }
+
+    .scenario-btn[data-scenario="PUMP_ACTIVE"].active {
+      background: rgba(52, 211, 153, 0.2);
+      border-color: var(--accent-emerald);
+      color: #d1fae5;
+      box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.35);
+    }
+
+    .scale-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 9px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .scale-control select {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      padding: 2px 6px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .kpi-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .kpi-value {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .kpi-meta {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Main Charts Grid */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 14.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-subtitle {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+    }
+
+    .svg-wrap {
+      width: 100%;
+      background: rgba(7, 13, 25, 0.58);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      border-radius: var(--radius-md);
+      padding: 6px;
+      overflow: hidden;
+    }
+
+    .svg-wrap svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* Reach Segments Bar */
+    .segments-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .segment-chip {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .segment-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .segment-metrics {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Hydrograph Legend & Peaks */
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .legend-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 9px;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .legend-swatch {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* Hardware Health Cards */
+    .stations-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .station-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .station-card.status-WARNING {
+      border-color: rgba(245, 158, 11, 0.55);
+    }
+
+    .station-card.status-CRITICAL,
+    .station-card.status-OVERFLOW {
+      border-color: rgba(251, 113, 133, 0.7);
+      box-shadow: 0 0 0 1px rgba(251, 113, 133, 0.25);
+    }
+
+    .station-card.status-OFFLINE {
+      opacity: 0.78;
+      border-color: rgba(148, 163, 184, 0.35);
+    }
+
+    .station-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .station-id-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .station-title {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 700;
+      font-size: 14px;
+      flex-wrap: wrap;
+    }
+
+    .station-sub {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .badge-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      border: 1px solid transparent;
+    }
+
+    .badge-NORMAL { background: rgba(52, 211, 153, 0.14); color: var(--accent-emerald); border-color: rgba(52, 211, 153, 0.35); }
+    .badge-WARNING { background: rgba(245, 158, 11, 0.18); color: var(--accent-amber); border-color: rgba(245, 158, 11, 0.45); }
+    .badge-CRITICAL { background: rgba(251, 146, 60, 0.2); color: var(--accent-orange); border-color: rgba(251, 146, 60, 0.5); }
+    .badge-OVERFLOW { background: rgba(251, 113, 133, 0.22); color: var(--accent-rose); border-color: rgba(251, 113, 133, 0.55); }
+    .badge-SENSOR_FAULT { background: rgba(167, 139, 250, 0.2); color: var(--accent-violet); border-color: rgba(167, 139, 250, 0.5); }
+    .badge-OFFLINE { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; border-color: rgba(148, 163, 184, 0.35); }
+
+    .badge-FAST_ALARM { background: rgba(251, 113, 133, 0.2); color: #fecdd3; border-color: rgba(251, 113, 133, 0.5); }
+    .badge-MODE_NORMAL { background: rgba(56, 189, 248, 0.14); color: #bae6fd; border-color: rgba(56, 189, 248, 0.35); }
+
+    .badge-FLOWING_DOWNSTREAM { background: rgba(56, 189, 248, 0.14); color: var(--accent-cyan); border-color: rgba(56, 189, 248, 0.35); }
+    .badge-BACKWATER_REVERSE { background: rgba(251, 113, 133, 0.2); color: var(--accent-rose); border-color: rgba(251, 113, 133, 0.5); }
+    .badge-STAGNANT { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; border-color: rgba(148, 163, 184, 0.35); }
+    .badge-UNKNOWN { background: rgba(100, 116, 139, 0.15); color: var(--text-muted); border-color: rgba(100, 116, 139, 0.3); }
+
+    .offline-toggle {
+      appearance: none;
+      background: transparent;
+      border: 1px solid var(--border-strong);
+      color: var(--text-secondary);
+      border-radius: 5px;
+      padding: 2px 7px;
+      font-size: 10.5px;
+      font-family: var(--font-mono);
+      cursor: pointer;
+    }
+
+    .offline-toggle:hover {
+      border-color: var(--accent-rose);
+      color: var(--accent-rose);
+    }
+
+    .offline-toggle.forced {
+      background: rgba(251, 113, 133, 0.18);
+      border-color: var(--accent-rose);
+      color: #fecdd3;
+    }
+
+    .hydro-stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      background: rgba(7, 13, 25, 0.48);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+    }
+
+    .stat-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .stat-label {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .stat-val {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hw-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .hw-item {
+      background: rgba(26, 41, 71, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      border-radius: var(--radius-sm);
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .hw-val {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Raw Burst Samples */
+    .burst-box {
+      background: rgba(7, 13, 25, 0.52);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .burst-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+    }
+
+    .burst-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .shot-chip {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      color: #e0f2fe;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .shot-chip.spike {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: rgba(245, 158, 11, 0.5);
+      color: #fde68a;
+      text-decoration: line-through;
+    }
+
+    .shot-chip.invalid {
+      background: rgba(251, 113, 133, 0.18);
+      border-color: rgba(251, 113, 133, 0.5);
+      color: #fecdd3;
+      text-decoration: line-through;
+    }
+
+    .footer-note {
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-muted);
+      padding: 4px 0 8px;
+      font-family: var(--font-mono);
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1080px) {
+      .charts-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 780px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .stations-grid {
+        grid-template-columns: 1fr;
+      }
+      .segments-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .shell {
+        padding: 10px;
+        gap: 12px;
+      }
+      .topbar {
+        padding: 12px;
+      }
+      .brand h1 {
+        font-size: 15.5px;
+      }
+      .controls {
+        width: 100%;
+      }
+      .btn-group {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .scenario-btn {
+        font-size: 10.5px;
+        padding: 8px 6px;
+        text-align: center;
+      }
+      .scale-control {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .kpi-value {
+        font-size: 17px;
+      }
+      .panel {
+        padding: 11px;
+      }
+      .hw-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .hydro-stats {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        padding: 7px 8px;
+      }
+      .stat-val {
+        font-size: 12.5px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <!-- Top Control Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-row">
+          <h1>Khlong Bang Bua (คลองบางบัว)</h1>
+          <span id="live-pill" class="live-pill">
+            <span class="live-dot"></span>
+            <span id="live-status-text">CONNECTING</span>
+          </span>
+        </div>
+        <div class="brand-sub">
+          <span>4.2 km Canal Telemetry Console</span>
+          <span id="sim-clock-label">Sim Clock: --</span>
+          <span id="active-scenario-label">Scenario: NORMAL_FLOW</span>
+        </div>
+      </div>
+
+      <div class="controls" aria-label="Simulation Scenario Controls">
+        <div class="btn-group">
+          <button type="button" class="scenario-btn" data-scenario="NORMAL_FLOW">NORMAL_FLOW</button>
+          <button type="button" class="scenario-btn" data-scenario="UPSTREAM_STORM">UPSTREAM_STORM</button>
+          <button type="button" class="scenario-btn" data-scenario="LAT_PHRAO_BACKWATER">LAT_PHRAO_BACKWATER</button>
+          <button type="button" class="scenario-btn" data-scenario="PUMP_ACTIVE">PUMP_ACTIVE</button>
+        </div>
+        <label class="scale-control">
+          <span>TIME_SCALE</span>
+          <select id="time-scale-select" aria-label="Simulation Time Scale">
+            <option value="30">30x</option>
+            <option value="60">60x</option>
+            <option value="120" selected>120x</option>
+            <option value="240">240x</option>
+            <option value="600">600x</option>
+          </select>
+        </label>
+      </div>
+    </header>
+
+    <!-- Summary KPI Strip -->
+    <section class="kpi-grid" aria-label="Canal Summary KPIs">
+      <div class="kpi-card">
+        <span class="kpi-label">Stations Online</span>
+        <span class="kpi-value" id="kpi-online">-- / 4</span>
+        <span class="kpi-meta" id="kpi-online-meta">Waiting for telemetry...</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Active Alarms</span>
+        <span class="kpi-value" id="kpi-alarms">0</span>
+        <span class="kpi-meta" id="kpi-alarms-meta">All stations nominal</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Minimum Freeboard</span>
+        <span class="kpi-value" id="kpi-freeboard">-- m</span>
+        <span class="kpi-meta" id="kpi-freeboard-meta">Bank clearance margin</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Canal Flow State</span>
+        <span class="kpi-value" id="kpi-flow">--</span>
+        <span class="kpi-meta" id="kpi-flow-meta">3 hydraulic reaches</span>
+      </div>
+    </section>
+
+    <!-- Primary Charts: Longitudinal Profile + Multi-Station Hydrograph -->
+    <section class="charts-grid">
+      <article class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Longitudinal Canal Profile (KBB-01 → KBB-04)</h2>
+          <span class="panel-subtitle">Bed / Bank / Live Water Surface (m.MSL)</span>
+        </div>
+        <div class="svg-wrap">
+          <svg id="profile-svg" viewBox="0 0 920 330" role="img" aria-label="Longitudinal Canal Profile"></svg>
+        </div>
+        <div class="segments-grid" id="segments-grid"></div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Multi-Station Hydrograph (Wave Propagation)</h2>
+          <span class="panel-subtitle" id="hydrograph-window-label">Aligned 60s buckets</span>
+        </div>
+        <div class="legend-row" id="hydrograph-legend"></div>
+        <div class="svg-wrap">
+          <svg id="hydrograph-svg" viewBox="0 0 920 300" role="img" aria-label="Multi-Station Hydrograph"></svg>
+        </div>
+        <div class="legend-row" id="hydrograph-peaks"></div>
+      </article>
+    </section>
+
+    <!-- Hardware Health & Raw Burst Sample Cards -->
+    <section class="panel">
+      <div class="panel-header">
+        <h2 class="panel-title">Station Hardware Health &amp; 5-Shot Ultrasonic Burst Inspector</h2>
+        <span class="panel-subtitle">Battery V · Solar mA · 4G RSSI · Adaptive Sampling · Raw Burst mm</span>
+      </div>
+      <div class="stations-grid" id="stations-grid"></div>
+    </section>
+
+    <footer class="footer-note">
+      Khlong Bang Bua Realistic IoT Telemetry Console · ElysiaJS + Bun · Polling /api/v1/* every 1.5s
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      const STATION_ORDER = ['KBB-01', 'KBB-02', 'KBB-03', 'KBB-04'];
+      const STATION_COLORS = {
+        'KBB-01': '#38bdf8',
+        'KBB-02': '#f59e0b',
+        'KBB-03': '#a78bfa',
+        'KBB-04': '#34d399',
+      };
+
+      const state = {
+        profile: null,
+        stations: null,
+        compare: null,
+        scenario: null,
+        latestRawByStation: {},
+        busyTrigger: false,
+      };
+
+      const el = {
+        livePill: document.getElementById('live-pill'),
+        liveStatusText: document.getElementById('live-status-text'),
+        simClockLabel: document.getElementById('sim-clock-label'),
+        activeScenarioLabel: document.getElementById('active-scenario-label'),
+        timeScaleSelect: document.getElementById('time-scale-select'),
+        kpiOnline: document.getElementById('kpi-online'),
+        kpiOnlineMeta: document.getElementById('kpi-online-meta'),
+        kpiAlarms: document.getElementById('kpi-alarms'),
+        kpiAlarmsMeta: document.getElementById('kpi-alarms-meta'),
+        kpiFreeboard: document.getElementById('kpi-freeboard'),
+        kpiFreeboardMeta: document.getElementById('kpi-freeboard-meta'),
+        kpiFlow: document.getElementById('kpi-flow'),
+        kpiFlowMeta: document.getElementById('kpi-flow-meta'),
+        profileSvg: document.getElementById('profile-svg'),
+        segmentsGrid: document.getElementById('segments-grid'),
+        hydrographSvg: document.getElementById('hydrograph-svg'),
+        hydrographLegend: document.getElementById('hydrograph-legend'),
+        hydrographPeaks: document.getElementById('hydrograph-peaks'),
+        hydrographWindowLabel: document.getElementById('hydrograph-window-label'),
+        stationsGrid: document.getElementById('stations-grid'),
+      };
+
+      function fmtNum(val, digits = 2, suffix = '') {
+        if (val === null || val === undefined || !Number.isFinite(val)) {
+          return '--';
+        }
+        return `${val.toFixed(digits)}${suffix}`;
+      }
+
+      function fmtSigned(val, digits = 2, suffix = '') {
+        if (val === null || val === undefined || !Number.isFinite(val)) {
+          return '--';
+        }
+        const sign = val > 0 ? '+' : '';
+        return `${sign}${val.toFixed(digits)}${suffix}`;
+      }
+
+      function fmtBkkTime(iso) {
+        if (!iso) return '--:--';
+        const ms = Date.parse(iso);
+        if (!Number.isFinite(ms)) return '--:--';
+        const bkk = new Date(ms + 7 * 3600 * 1000);
+        const hh = String(bkk.getUTCHours()).padStart(2, '0');
+        const mm = String(bkk.getUTCMinutes()).padStart(2, '0');
+        const ss = String(bkk.getUTCSeconds()).padStart(2, '0');
+        return `${hh}:${mm}:${ss}`;
+      }
+
+      function fmtBkkShort(iso) {
+        if (!iso) return '--:--';
+        const ms = Date.parse(iso);
+        if (!Number.isFinite(ms)) return '--:--';
+        const bkk = new Date(ms + 7 * 3600 * 1000);
+        const hh = String(bkk.getUTCHours()).padStart(2, '0');
+        const mm = String(bkk.getUTCMinutes()).padStart(2, '0');
+        return `${hh}:${mm}`;
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      async function fetchJson(url, options) {
+        const res = await fetch(url, options);
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status} on ${url}`);
+        }
+        return res.json();
+      }
+
+      async function triggerScenarioUpdate(payload) {
+        if (state.busyTrigger) return;
+        state.busyTrigger = true;
+        try {
+          const updated = await fetchJson('/api/v1/sim-control/scenario', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          state.scenario = updated;
+          renderScenarioControls();
+          await pollAll();
+        } catch (err) {
+          setConnectionStatus(false, 'UPDATE ERR');
+        } finally {
+          state.busyTrigger = false;
+        }
+      }
+
+      function setConnectionStatus(ok, label) {
+        el.livePill.classList.toggle('error', !ok);
+        el.liveStatusText.textContent = label;
+      }
+
+      function renderScenarioControls() {
+        const sc = state.scenario;
+        if (!sc) return;
+        el.activeScenarioLabel.textContent = `Scenario: ${sc.scenario} (rev ${sc.revision})`;
+
+        document.querySelectorAll('.scenario-btn').forEach((btn) => {
+          const target = btn.getAttribute('data-scenario');
+          btn.classList.toggle('active', target === sc.scenario);
+        });
+
+        const currentOpt = Array.from(el.timeScaleSelect.options).find(
+          (opt) => Number(opt.value) === sc.time_scale,
+        );
+        if (currentOpt) {
+          el.timeScaleSelect.value = String(sc.time_scale);
+        }
+      }
+
+      function renderKPIs() {
+        const stData = state.stations;
+        const prof = state.profile;
+        if (!stData || !prof) return;
+
+        el.kpiOnline.textContent = `${stData.online_count} / ${stData.total_stations}`;
+        const fastNodes = stData.stations.filter((s) => s.sampling_mode === 'FAST_ALARM');
+        el.kpiOnlineMeta.textContent =
+          fastNodes.length > 0
+            ? `${fastNodes.length} in FAST_ALARM (60s)`
+            : 'All online nodes in NORMAL (600s)';
+
+        el.kpiAlarms.textContent = String(stData.alarm_count);
+        el.kpiAlarms.style.color =
+          stData.alarm_count > 0 ? 'var(--accent-rose)' : 'var(--accent-emerald)';
+        const alarmStations = stData.stations
+          .filter((s) => ['WARNING', 'CRITICAL', 'OVERFLOW'].includes(s.alert_status))
+          .map((s) => `${s.station_id} (${s.alert_status})`);
+        el.kpiAlarmsMeta.textContent =
+          alarmStations.length > 0 ? alarmStations.join(', ') : 'All stations below warning';
+
+        const withFb = stData.stations.filter((s) => s.freeboard_m !== null);
+        if (withFb.length > 0) {
+          withFb.sort((a, b) => a.freeboard_m - b.freeboard_m);
+          const minSt = withFb[0];
+          el.kpiFreeboard.textContent = `${minSt.freeboard_m.toFixed(2)} m`;
+          el.kpiFreeboard.style.color =
+            minSt.freeboard_m <= 0
+              ? 'var(--accent-rose)'
+              : minSt.freeboard_m <= 0.55
+                ? 'var(--accent-amber)'
+                : 'var(--accent-cyan)';
+          el.kpiFreeboardMeta.textContent = `${minSt.station_id} · ${minSt.name}`;
+        } else {
+          el.kpiFreeboard.textContent = '-- m';
+          el.kpiFreeboardMeta.textContent = 'Waiting for water levels';
+        }
+
+        const segs = prof.segments || [];
+        const reverseCount = segs.filter((s) => s.flow_status === 'BACKWATER_REVERSE').length;
+        const downCount = segs.filter((s) => s.flow_status === 'FLOWING_DOWNSTREAM').length;
+        if (reverseCount > 0) {
+          el.kpiFlow.textContent = 'BACKWATER';
+          el.kpiFlow.style.color = 'var(--accent-rose)';
+          el.kpiFlowMeta.textContent = `${reverseCount}/${segs.length} reaches reversed`;
+        } else if (downCount > 0) {
+          el.kpiFlow.textContent = 'DOWNSTREAM';
+          el.kpiFlow.style.color = 'var(--accent-cyan)';
+          el.kpiFlowMeta.textContent = `${downCount}/${segs.length} reaches flowing downstream`;
+        } else {
+          el.kpiFlow.textContent = 'PENDING';
+          el.kpiFlow.style.color = 'var(--text-secondary)';
+          el.kpiFlowMeta.textContent = 'Awaiting paired station data';
+        }
+
+        const latestIso = stData.stations
+          .map((s) => s.last_recorded_at)
+          .filter(Boolean)
+          .sort()
+          .pop();
+        el.simClockLabel.textContent = `Sim Clock: ${fmtBkkTime(latestIso)} ICT`;
+      }
+
+      function renderLongitudinalProfile() {
+        const prof = state.profile;
+        if (!prof || !prof.profile || prof.profile.length === 0) return;
+
+        const W = 920;
+        const H = 330;
+        const pad = { top: 28, right: 42, bottom: 48, left: 56 };
+        const plotW = W - pad.left - pad.right;
+        const plotH = H - pad.top - pad.bottom;
+
+        const minKm = 0;
+        const maxKm = prof.total_length_km || 4.2;
+        const minY = -2.4;
+        const maxY = 4.0;
+
+        const xOf = (km) => pad.left + ((km - minKm) / (maxKm - minKm)) * plotW;
+        const yOf = (msl) => pad.top + ((maxY - msl) / (maxY - minY)) * plotH;
+
+        const nodes = prof.profile;
+        const segments = prof.segments || [];
+
+        const gridTicks = [-2, -1, 0, 1, 2, 3, 4];
+        const gridSvg = gridTicks
+          .map((tick) => {
+            const y = yOf(tick);
+            const isZero = tick === 0;
+            return `
+              <line x1="${pad.left}" y1="${y.toFixed(1)}" x2="${W - pad.right}" y2="${y.toFixed(1)}"
+                stroke="${isZero ? 'rgba(148,163,184,0.4)' : 'rgba(148,163,184,0.14)'}"
+                stroke-dasharray="${isZero ? '5 4' : '2 4'}" stroke-width="1" />
+              <text x="${pad.left - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end"
+                fill="${isZero ? '#cbd5e1' : '#64748b'}" font-size="11" font-family="monospace">${tick > 0 ? '+' + tick : tick}.0</text>
+            `;
+          })
+          .join('');
+
+        // Extrapolate bed and bank cleanly to reach boundaries 0.0 -> 4.2 km
+        const bedPts = [
+          [xOf(0), yOf(nodes[0].bed_elevation_msl)],
+          ...nodes.map((n) => [xOf(n.chainage_km), yOf(n.bed_elevation_msl)]),
+          [xOf(maxKm), yOf(nodes[nodes.length - 1].bed_elevation_msl)],
+        ];
+        const bedPoly = [
+          ...bedPts,
+          [xOf(maxKm), yOf(minY)],
+          [xOf(0), yOf(minY)],
+        ]
+          .map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`)
+          .join(' ');
+        const bedLine = bedPts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+
+        const bankPts = nodes
+          .map((n) => `${xOf(n.chainage_km).toFixed(1)},${yOf(n.bank_elevation_msl).toFixed(1)}`)
+          .join(' ');
+
+        // Water surface polygon across stations that have valid water levels
+        const validWaterNodes = nodes.filter((n) => n.water_level_msl !== null);
+        let waterSvg = '';
+        if (validWaterNodes.length >= 2) {
+          const firstW = validWaterNodes[0];
+          const lastW = validWaterNodes[validWaterNodes.length - 1];
+          const topPts = [
+            [xOf(0), yOf(firstW.water_level_msl)],
+            ...validWaterNodes.map((n) => [xOf(n.chainage_km), yOf(n.water_level_msl)]),
+            [xOf(maxKm), yOf(lastW.water_level_msl)],
+          ];
+          const waterPoly = [
+            ...topPts,
+            ...[...bedPts].reverse(),
+          ]
+            .map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`)
+            .join(' ');
+          const waterLine = topPts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+          const anyOverflow = validWaterNodes.some((n) => n.alert_status === 'OVERFLOW');
+
+          waterSvg = `
+            <polygon points="${waterPoly}" fill="url(#${anyOverflow ? 'waterGradDanger' : 'waterGrad'})" />
+            <polyline points="${waterLine}" fill="none" stroke="${anyOverflow ? '#fb7185' : '#38bdf8'}" stroke-width="3" stroke-linejoin="round" />
+          `;
+        }
+
+        // Flow direction arrows & hydraulic slope callouts on each segment
+        const arrowsSvg = segments
+          .map((seg) => {
+            const x1 = xOf(seg.from_km);
+            const x2 = xOf(seg.to_km);
+            const midX = (x1 + x2) / 2;
+            const hasLevels = seg.upstream_level_msl !== null && seg.downstream_level_msl !== null;
+            const midWaterMsl = hasLevels
+              ? (seg.upstream_level_msl + seg.downstream_level_msl) / 2
+              : 0.2;
+            const arrowY = Math.min(yOf(-1.2), yOf(midWaterMsl) + 28);
+
+            let color = '#94a3b8';
+            let arrowGlyph = '';
+            let label = 'STAGNANT';
+
+            if (seg.flow_status === 'FLOWING_DOWNSTREAM') {
+              color = '#38bdf8';
+              label = `ΔH ${fmtSigned(seg.head_diff_m, 2, 'm')}`;
+              arrowGlyph = `
+                <line x1="${(midX - 30).toFixed(1)}" y1="${arrowY.toFixed(1)}" x2="${(midX + 24).toFixed(1)}" y2="${arrowY.toFixed(1)}" stroke="${color}" stroke-width="2.6" stroke-linecap="round" />
+                <polygon points="${(midX + 32).toFixed(1)},${arrowY.toFixed(1)} ${(midX + 19).toFixed(1)},${(arrowY - 6).toFixed(1)} ${(midX + 19).toFixed(1)},${(arrowY + 6).toFixed(1)}" fill="${color}" />
+              `;
+            } else if (seg.flow_status === 'BACKWATER_REVERSE') {
+              color = '#fb7185';
+              label = `REVERSE ${fmtSigned(seg.head_diff_m, 2, 'm')}`;
+              arrowGlyph = `
+                <line x1="${(midX + 30).toFixed(1)}" y1="${arrowY.toFixed(1)}" x2="${(midX - 24).toFixed(1)}" y2="${arrowY.toFixed(1)}" stroke="${color}" stroke-width="2.8" stroke-linecap="round" />
+                <polygon points="${(midX - 32).toFixed(1)},${arrowY.toFixed(1)} ${(midX - 19).toFixed(1)},${(arrowY - 6).toFixed(1)} ${(midX - 19).toFixed(1)},${(arrowY + 6).toFixed(1)}" fill="${color}" />
+              `;
+            } else {
+              label = seg.flow_status === 'UNKNOWN' ? 'NO DATA' : 'STAGNANT';
+              arrowGlyph = `
+                <line x1="${(midX - 22).toFixed(1)}" y1="${arrowY.toFixed(1)}" x2="${(midX + 22).toFixed(1)}" y2="${arrowY.toFixed(1)}" stroke="${color}" stroke-width="2" stroke-dasharray="4 3" />
+              `;
+            }
+
+            return `
+              <g>
+                <rect x="${(midX - 58).toFixed(1)}" y="${(arrowY - 14).toFixed(1)}" width="116" height="40" rx="6"
+                  fill="rgba(7,13,25,0.72)" stroke="${color}" stroke-opacity="0.45" />
+                ${arrowGlyph}
+                <text x="${midX.toFixed(1)}" y="${(arrowY + 19).toFixed(1)}" text-anchor="middle"
+                  fill="${color}" font-size="10.5" font-weight="700" font-family="monospace">${label}</text>
+              </g>
+            `;
+          })
+          .join('');
+
+        // Station pillars, ultrasonic beam, water level pins & labels
+        const stationsSvg = nodes
+          .map((n) => {
+            const cx = xOf(n.chainage_km);
+            const ySensor = yOf(n.sensor_elevation_msl);
+            const yBank = yOf(n.bank_elevation_msl);
+            const yBed = yOf(n.bed_elevation_msl);
+            const hasW = n.water_level_msl !== null;
+            const yWater = hasW ? yOf(n.water_level_msl) : yBed;
+            const stColor = STATION_COLORS[n.station_id] || '#38bdf8';
+            const dotFill =
+              n.alert_status === 'OVERFLOW' || n.alert_status === 'CRITICAL'
+                ? '#fb7185'
+                : n.alert_status === 'WARNING'
+                  ? '#f59e0b'
+                  : stColor;
+
+            return `
+              <g>
+                <!-- Vertical guide -->
+                <line x1="${cx.toFixed(1)}" y1="${ySensor.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${yBed.toFixed(1)}"
+                  stroke="rgba(148,163,184,0.22)" stroke-width="1" stroke-dasharray="3 3" />
+                <!-- Bridge ultrasonic sensor box -->
+                <rect x="${(cx - 14).toFixed(1)}" y="${(ySensor - 9).toFixed(1)}" width="28" height="12" rx="3"
+                  fill="#1e293b" stroke="${stColor}" stroke-width="1.5" />
+                <text x="${cx.toFixed(1)}" y="${(ySensor - 13).toFixed(1)}" text-anchor="middle"
+                  fill="${stColor}" font-size="10" font-weight="700" font-family="monospace">${n.station_id}</text>
+                <!-- Ultrasonic beam to water -->
+                ${hasW ? `<line x1="${cx.toFixed(1)}" y1="${(ySensor + 3).toFixed(1)}" x2="${cx.toFixed(1)}" y2="${(yWater - 5).toFixed(1)}" stroke="${stColor}" stroke-opacity="0.45" stroke-width="1.4" stroke-dasharray="2 3" />` : ''}
+                <!-- Bank elevation tick -->
+                <line x1="${(cx - 10).toFixed(1)}" y1="${yBank.toFixed(1)}" x2="${(cx + 10).toFixed(1)}" y2="${yBank.toFixed(1)}"
+                  stroke="#f59e0b" stroke-width="2.2" />
+                <!-- Water surface marker -->
+                ${hasW ? `
+                  <circle cx="${cx.toFixed(1)}" cy="${yWater.toFixed(1)}" r="5.5" fill="${dotFill}" stroke="#070d19" stroke-width="2" />
+                  <rect x="${(cx - 34).toFixed(1)}" y="${(yWater - 27).toFixed(1)}" width="68" height="18" rx="4"
+                    fill="rgba(7,13,25,0.88)" stroke="${dotFill}" stroke-opacity="0.7" />
+                  <text x="${cx.toFixed(1)}" y="${(yWater - 14.5).toFixed(1)}" text-anchor="middle"
+                    fill="#f8fafc" font-size="10.5" font-weight="700" font-family="monospace">${fmtSigned(n.water_level_msl, 2, 'm')}</text>
+                ` : ''}
+                <!-- Bottom chainage label -->
+                <text x="${cx.toFixed(1)}" y="${(H - 22).toFixed(1)}" text-anchor="middle"
+                  fill="#cbd5e1" font-size="11" font-weight="700" font-family="monospace">km ${n.chainage_km.toFixed(2)}</text>
+                <text x="${cx.toFixed(1)}" y="${(H - 8).toFixed(1)}" text-anchor="middle"
+                  fill="#64748b" font-size="10" font-family="sans-serif">${n.station_id === 'KBB-02' ? 'Low-Bank' : n.station_id === 'KBB-01' ? 'Upstream' : n.station_id === 'KBB-04' ? 'Sluice/Pump' : 'BTS Bang Bua'}</text>
+              </g>
+            `;
+          })
+          .join('');
+
+        el.profileSvg.innerHTML = `
+          <defs>
+            <linearGradient id="waterGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.52" />
+              <stop offset="100%" stop-color="#1d4ed8" stop-opacity="0.22" />
+            </linearGradient>
+            <linearGradient id="waterGradDanger" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#fb7185" stop-opacity="0.55" />
+              <stop offset="100%" stop-color="#1d4ed8" stop-opacity="0.26" />
+            </linearGradient>
+          </defs>
+          ${gridSvg}
+          <!-- Bed polygon -->
+          <polygon points="${bedPoly}" fill="rgba(51,65,85,0.58)" />
+          <polyline points="${bedLine}" fill="none" stroke="#64748b" stroke-width="2" />
+          <!-- Water polygon & surface -->
+          ${waterSvg}
+          <!-- Bank crest line -->
+          <polyline points="${bankPts}" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="6 4" />
+          <!-- Segment arrows -->
+          ${arrowsSvg}
+          <!-- Station pins -->
+          ${stationsSvg}
+          <!-- Axis unit & mini legend -->
+          <text x="12" y="18" fill="#94a3b8" font-size="10.5" font-family="monospace">m.MSL</text>
+          <g transform="translate(${W - 295}, 8)">
+            <line x1="0" y1="6" x2="18" y2="6" stroke="#f59e0b" stroke-width="2" stroke-dasharray="5 3" />
+            <text x="23" y="10" fill="#cbd5e1" font-size="10" font-family="monospace">Bank Crest</text>
+            <line x1="102" y1="6" x2="120" y2="6" stroke="#38bdf8" stroke-width="2.5" />
+            <text x="125" y="10" fill="#cbd5e1" font-size="10" font-family="monospace">Water</text>
+            <line x1="172" y1="6" x2="190" y2="6" stroke="#64748b" stroke-width="2.5" />
+            <text x="195" y="10" fill="#cbd5e1" font-size="10" font-family="monospace">Canal Bed</text>
+          </g>
+        `;
+
+        // Render segment readout cards
+        el.segmentsGrid.innerHTML = segments
+          .map((seg) => {
+            const arrow =
+              seg.flow_status === 'FLOWING_DOWNSTREAM'
+                ? '→'
+                : seg.flow_status === 'BACKWATER_REVERSE'
+                  ? '←'
+                  : '↔';
+            return `
+              <div class="segment-chip">
+                <div class="segment-head">
+                  <span>${seg.upstream_station_id} ${arrow} ${seg.downstream_station_id}</span>
+                  <span class="badge badge-${seg.flow_status}">${seg.flow_status.replace('FLOWING_', '').replace('BACKWATER_', '')}</span>
+                </div>
+                <div class="segment-metrics">
+                  <span>ΔH: ${fmtSigned(seg.head_diff_m, 3, 'm')}</span>
+                  <span>Slope: ${fmtSigned(seg.hydraulic_slope_m_per_km, 3, ' m/km')}</span>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      function renderHydrograph() {
+        const cmp = state.compare;
+        if (!cmp) return;
+
+        const timeline = cmp.timeline || [];
+        const peaks = cmp.peaks || [];
+        const stations = cmp.stations || [];
+
+        el.hydrographWindowLabel.textContent =
+          timeline.length > 0
+            ? `${timeline.length} pts · ${cmp.bucket_seconds}s buckets`
+            : 'Collecting multi-station series...';
+
+        // Legend with latest level per station
+        const latestMap = {};
+        if (state.stations && state.stations.stations) {
+          for (const st of state.stations.stations) {
+            latestMap[st.station_id] = st.water_level_msl;
+          }
+        }
+
+        el.hydrographLegend.innerHTML = STATION_ORDER.map((id) => {
+          const color = STATION_COLORS[id];
+          const val = latestMap[id];
+          return `
+            <span class="legend-pill">
+              <span class="legend-swatch" style="background:${color}"></span>
+              <strong>${id}</strong>
+              <span>${fmtSigned(val, 2, 'm')}</span>
+            </span>
+          `;
+        }).join('');
+
+        // Peaks summary bar
+        el.hydrographPeaks.innerHTML = peaks
+          .map((p) => {
+            const color = STATION_COLORS[p.station_id] || '#94a3b8';
+            return `
+              <span class="legend-pill" title="Peak observed in visible window">
+                <span class="legend-swatch" style="background:${color}"></span>
+                <span>Peak ${p.station_id}: ${fmtSigned(p.peak_level_msl, 2, 'm')} @ ${fmtBkkShort(p.peak_at)}</span>
+              </span>
+            `;
+          })
+          .join('');
+
+        const W = 920;
+        const H = 300;
+        const pad = { top: 22, right: 26, bottom: 38, left: 54 };
+        const plotW = W - pad.left - pad.right;
+        const plotH = H - pad.top - pad.bottom;
+
+        if (timeline.length < 2) {
+          el.hydrographSvg.innerHTML = `
+            <text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="#94a3b8" font-size="13" font-family="monospace">
+              Awaiting >= 2 aligned timestamps across stations (${timeline.length} received)...
+            </text>
+          `;
+          return;
+        }
+
+        // Compute Y domain dynamically while keeping lowest bank (+1.40) visible when approaching
+        let minVal = Infinity;
+        let maxVal = -Infinity;
+        for (const pt of timeline) {
+          for (const id of STATION_ORDER) {
+            const v = pt.levels_msl[id];
+            if (v !== null && Number.isFinite(v)) {
+              if (v < minVal) minVal = v;
+              if (v > maxVal) maxVal = v;
+            }
+          }
+        }
+        if (!Number.isFinite(minVal)) {
+          minVal = -0.2;
+          maxVal = 1.6;
+        }
+        const yMin = Math.floor(Math.min(minVal - 0.15, -0.1) * 5) / 5;
+        const yMax = Math.ceil(Math.max(maxVal + 0.15, 1.5) * 5) / 5;
+
+        const firstMs = Date.parse(timeline[0].timestamp);
+        const lastMs = Date.parse(timeline[timeline.length - 1].timestamp);
+        const spanMs = Math.max(60_000, lastMs - firstMs);
+
+        const xOfMs = (ms) => pad.left + ((ms - firstMs) / spanMs) * plotW;
+        const yOfVal = (v) => pad.top + ((yMax - v) / Math.max(0.2, yMax - yMin)) * plotH;
+
+        // Horizontal Y grid
+        const yStep = yMax - yMin > 2.2 ? 0.5 : 0.25;
+        const yGridParts = [];
+        for (let v = Math.ceil(yMin / yStep) * yStep; v <= yMax + 1e-6; v += yStep) {
+          const y = yOfVal(v);
+          yGridParts.push(`
+            <line x1="${pad.left}" y1="${y.toFixed(1)}" x2="${W - pad.right}" y2="${y.toFixed(1)}"
+              stroke="rgba(148,163,184,0.14)" stroke-dasharray="2 4" />
+            <text x="${pad.left - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end"
+              fill="#64748b" font-size="10.5" font-family="monospace">${v > 0 ? '+' : ''}${v.toFixed(2)}</text>
+          `);
+        }
+
+        // X time ticks (5 evenly spaced ticks)
+        const xGridParts = [];
+        const tickCount = 5;
+        for (let i = 0; i < tickCount; i += 1) {
+          const frac = i / (tickCount - 1);
+          const ms = firstMs + frac * spanMs;
+          const x = xOfMs(ms);
+          xGridParts.push(`
+            <line x1="${x.toFixed(1)}" y1="${pad.top}" x2="${x.toFixed(1)}" y2="${H - pad.bottom}"
+              stroke="rgba(148,163,184,0.1)" />
+            <text x="${x.toFixed(1)}" y="${(H - 12).toFixed(1)}" text-anchor="middle"
+              fill="#94a3b8" font-size="10.5" font-family="monospace">${fmtBkkShort(new Date(ms).toISOString())}</text>
+          `);
+        }
+
+        // Low bank reference line (KBB-02: +1.40 m.MSL)
+        const lowBankMsl =
+          stations.length > 0
+            ? Math.min(...stations.map((s) => s.bank_elevation_msl))
+            : 1.4;
+        const yBank = yOfVal(lowBankMsl);
+        const bankRefSvg =
+          lowBankMsl >= yMin && lowBankMsl <= yMax
+            ? `
+              <line x1="${pad.left}" y1="${yBank.toFixed(1)}" x2="${W - pad.right}" y2="${yBank.toFixed(1)}"
+                stroke="#f59e0b" stroke-opacity="0.7" stroke-width="1.5" stroke-dasharray="6 4" />
+              <text x="${W - pad.right - 4}" y="${(yBank - 5).toFixed(1)}" text-anchor="end"
+                fill="#fbbf24" font-size="10" font-family="monospace">Low Bank KBB-02 (+${lowBankMsl.toFixed(2)}m)</text>
+            `
+            : '';
+
+        // Series polylines per station
+        const linesSvg = STATION_ORDER.map((id) => {
+          const color = STATION_COLORS[id];
+          const segmentsPaths = [];
+          let currentPts = [];
+          let lastPt = null;
+
+          for (const pt of timeline) {
+            const v = pt.levels_msl[id];
+            if (v !== null && Number.isFinite(v)) {
+              const x = xOfMs(Date.parse(pt.timestamp));
+              const y = yOfVal(v);
+              currentPts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+              lastPt = { x, y };
+            } else if (currentPts.length > 0) {
+              segmentsPaths.push(currentPts);
+              currentPts = [];
+            }
+          }
+          if (currentPts.length > 0) {
+            segmentsPaths.push(currentPts);
+          }
+
+          const polySvg = segmentsPaths
+            .filter((seg) => seg.length >= 2)
+            .map(
+              (seg) =>
+                `<polyline points="${seg.join(' ')}" fill="none" stroke="${color}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />`,
+            )
+            .join('');
+
+          const dotSvg = lastPt
+            ? `<circle cx="${lastPt.x.toFixed(1)}" cy="${lastPt.y.toFixed(1)}" r="4.2" fill="${color}" stroke="#070d19" stroke-width="1.8" />`
+            : '';
+
+          return polySvg + dotSvg;
+        }).join('');
+
+        el.hydrographSvg.innerHTML = `
+          ${yGridParts.join('')}
+          ${xGridParts.join('')}
+          ${bankRefSvg}
+          ${linesSvg}
+          <text x="10" y="15" fill="#94a3b8" font-size="10" font-family="monospace">m.MSL</text>
+        `;
+      }
+
+      function renderStationsCards() {
+        const stData = state.stations;
+        if (!stData || !stData.stations) return;
+        const offlineNodes = new Set((state.scenario && state.scenario.offline_nodes) || []);
+
+        el.stationsGrid.innerHTML = stData.stations
+          .map((st) => {
+            const color = STATION_COLORS[st.station_id] || '#38bdf8';
+            const isForcedOffline = offlineNodes.has(st.station_id);
+            const rawInfo = state.latestRawByStation[st.station_id] || null;
+            const modeClass =
+              st.sampling_mode === 'FAST_ALARM' ? 'badge-FAST_ALARM' : 'badge-MODE_NORMAL';
+            const modeLabel =
+              st.sampling_mode === 'FAST_ALARM'
+                ? 'FAST_ALARM (60s)'
+                : st.sampling_mode === 'NORMAL'
+                  ? 'NORMAL (600s)'
+                  : '--';
+
+            let burstHtml = '<span class="shot-chip">Waiting for burst...</span>';
+            let tofSummary = 'ToF: --';
+            if (rawInfo && rawInfo.raw && Array.isArray(rawInfo.raw.samples_mm)) {
+              const med = rawInfo.median_distance_mm;
+              burstHtml = rawInfo.raw.samples_mm
+                .map((mm) => {
+                  let cls = 'shot-chip';
+                  let title = 'Valid ultrasonic shot';
+                  if (mm < 200 || mm > 10000) {
+                    cls += ' invalid';
+                    title = mm < 200 ? 'Rejected: blinding zone (<200 mm)' : 'Rejected: echo loss (>10,000 mm)';
+                  } else if (med !== null && Math.abs(mm - med) > 150) {
+                    cls += ' spike';
+                    title = 'Filtered debris/boat spike';
+                  }
+                  return `<span class="${cls}" title="${title}">${mm.toFixed(1)} mm</span>`;
+                })
+                .join('');
+
+              if (Array.isArray(rawInfo.raw.tof_us) && rawInfo.raw.tof_us.length > 0) {
+                const minTof = Math.min(...rawInfo.raw.tof_us);
+                const maxTof = Math.max(...rawInfo.raw.tof_us);
+                tofSummary = `ToF: ${minTof.toFixed(0)}–${maxTof.toFixed(0)} µs`;
+              }
+            }
+
+            const trendSymbol =
+              st.trend === 'RISING_FAST'
+                ? '▲▲'
+                : st.trend === 'RISING'
+                  ? '▲'
+                  : st.trend === 'FALLING_FAST'
+                    ? '▼▼'
+                    : st.trend === 'FALLING'
+                      ? '▼'
+                      : '●';
+
+            return `
+              <div class="station-card status-${escapeHtml(st.alert_status)}">
+                <div class="station-top">
+                  <div class="station-id-wrap">
+                    <div class="station-title">
+                      <span class="legend-swatch" style="background:${color}"></span>
+                      <span>${escapeHtml(st.station_id)}</span>
+                      <span style="font-weight:500;color:var(--text-secondary);font-size:12px;">${escapeHtml(st.name)}</span>
+                    </div>
+                    <div class="station-sub">
+                      ${escapeHtml(st.device_id)} · km ${st.chainage_km.toFixed(2)} · Bank +${st.bank_elevation_msl.toFixed(2)}m · Seq #${st.last_seq ?? '--'}
+                    </div>
+                  </div>
+                  <div class="badge-row">
+                    <span class="badge badge-${escapeHtml(st.alert_status)}">${escapeHtml(st.alert_status)}</span>
+                    <button type="button" class="offline-toggle ${isForcedOffline ? 'forced' : ''}"
+                      data-toggle-offline="${escapeHtml(st.station_id)}"
+                      data-forced="${isForcedOffline ? '1' : '0'}">
+                      ${isForcedOffline ? 'RESTORE' : 'FORCE OFF'}
+                    </button>
+                  </div>
+                </div>
+
+                <div class="hydro-stats">
+                  <div class="stat-cell">
+                    <span class="stat-label">Water Level</span>
+                    <span class="stat-val" style="color:${color}">${fmtSigned(st.water_level_msl, 3, 'm')}</span>
+                  </div>
+                  <div class="stat-cell">
+                    <span class="stat-label">Freeboard</span>
+                    <span class="stat-val">${fmtNum(st.freeboard_m, 3, 'm')}</span>
+                  </div>
+                  <div class="stat-cell">
+                    <span class="stat-label">Rise Rate</span>
+                    <span class="stat-val">${trendSymbol} ${fmtSigned(st.rise_rate_cm_hr, 1)} <small style="font-size:10px;color:var(--text-muted)">cm/h</small></span>
+                  </div>
+                </div>
+
+                <div class="hw-grid">
+                  <div class="hw-item">
+                    <span class="stat-label">Battery</span>
+                    <span class="hw-val">${fmtNum(st.battery_v, 2, ' V')}</span>
+                  </div>
+                  <div class="hw-item">
+                    <span class="stat-label">Solar</span>
+                    <span class="hw-val">${fmtNum(st.solar_ma, 0, ' mA')}</span>
+                  </div>
+                  <div class="hw-item">
+                    <span class="stat-label">4G RSSI</span>
+                    <span class="hw-val">${st.rssi_dbm !== null ? st.rssi_dbm + ' dBm' : '--'}</span>
+                  </div>
+                  <div class="hw-item">
+                    <span class="stat-label">Sampling</span>
+                    <span class="hw-val"><span class="badge ${modeClass}" style="font-size:9.5px;padding:1px 5px;">${modeLabel}</span></span>
+                  </div>
+                </div>
+
+                <div class="burst-box">
+                  <div class="burst-head">
+                    <span>Raw 5-Shot Burst · Median: ${fmtNum(st.distance_mm, 1, ' mm')} · Quality: ${escapeHtml(st.quality_flag ?? '--')}</span>
+                    <span>${tofSummary} · ${fmtNum(st.air_temp_c, 1, '°C')}</span>
+                  </div>
+                  <div class="burst-chips">${burstHtml}</div>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      async function pollAll() {
+        try {
+          const [profile, stations, compare, scenario, ...rawSeries] = await Promise.all([
+            fetchJson('/api/v1/canal/profile'),
+            fetchJson('/api/v1/stations'),
+            fetchJson('/api/v1/canal/timeseries-compare?limit=120&bucket_seconds=60'),
+            fetchJson('/api/v1/sim-control/scenario'),
+            ...STATION_ORDER.map((id) =>
+              fetchJson(`/api/v1/stations/${id}/timeseries?limit=1&include_raw=true`),
+            ),
+          ]);
+
+          state.profile = profile;
+          state.stations = stations;
+          state.compare = compare;
+          state.scenario = scenario;
+
+          for (const series of rawSeries) {
+            if (series && series.station_id && Array.isArray(series.points) && series.points.length > 0) {
+              state.latestRawByStation[series.station_id] = series.points[series.points.length - 1];
+            }
+          }
+
+          setConnectionStatus(true, 'LIVE');
+          renderScenarioControls();
+          renderKPIs();
+          renderLongitudinalProfile();
+          renderHydrograph();
+          renderStationsCards();
+        } catch (err) {
+          setConnectionStatus(false, 'RECONNECTING');
+        }
+      }
+
+      // Scenario button listeners
+      document.querySelectorAll('.scenario-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const scenario = btn.getAttribute('data-scenario');
+          if (scenario) {
+            void triggerScenarioUpdate({ scenario, reset_scenario_timer: true });
+          }
+        });
+      });
+
+      // Time scale selector listener
+      el.timeScaleSelect.addEventListener('change', () => {
+        const scale = Number(el.timeScaleSelect.value);
+        if (Number.isFinite(scale) && scale >= 1) {
+          void triggerScenarioUpdate({ time_scale: scale });
+        }
+      });
+
+      // Delegated force-offline toggle per station
+      el.stationsGrid.addEventListener('click', (event) => {
+        const target = event.target.closest('[data-toggle-offline]');
+        if (!target) return;
+        const stationId = target.getAttribute('data-toggle-offline');
+        const isForced = target.getAttribute('data-forced') === '1';
+        if (!stationId) return;
+        void triggerScenarioUpdate(
+          isForced ? { restore_node: stationId } : { force_offline_node: stationId },
+        );
+      });
+
+      // Initial load + 1.5s live polling loop
+      void pollAll();
+      setInterval(() => {
+        void pollAll();
+      }, 1500);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "name": "khlong-bang-bua-canal-api",
+  "version": "1.0.0",
+  "description": "Khlong Bang Bua (คลองบางบัว) Realistic Canal Water Level Sensor Simulator & ElysiaJS REST API",
+  "type": "module",
+  "scripts": {
+    "dev:api": "bun run src/api/server.ts",
+    "dev:sim": "bun run src/simulator/run.ts",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "elysia": "latest",
+    "@elysiajs/cors": "latest"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^5.7.0"
+  }
+}
